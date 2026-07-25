@@ -13,7 +13,6 @@ A production-ready, highly structured RESTful E-Commerce Backend built using **T
 * **Coupon System**: Discount code validations and double-use prevention logs.
 * **Payment Gateway Integration**: Full integration with **PayMob** for processing card payments (intentions, webhooks with secure HMAC-SHA512 verification, and transaction refunds).
 * **Cloud File Storage**: Custom `multer` configurations with **AWS S3** client integration for cloud-based asset uploading.
-* **Caching & Web Sockets**: Pre-configured **Redis** client for caching and session state tracking (socket and FCM token mappings).
 
 ---
 
