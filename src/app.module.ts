@@ -11,6 +11,11 @@ import { S3Service } from './common/service/s3/s3.service';
 import { BrandsModule } from './modules/brands/brands.module';
 import { CategoryModule } from './modules/category/category.module';
 import { ProductsModule } from './modules/products/products.module';
+import { CartModule } from './modules/cart/cart.module';
+import { WishlistModule } from './modules/wishlist/wishlist.module';
+import { CouponModule } from './modules/coupon/coupon.module';
+import { OrderModule } from './modules/order/order.module';
+import { UsedCouponsModule } from './modules/usedCoupons/usedCoupons.module';
 
 @Module({
   imports: [
@@ -31,8 +36,14 @@ import { ProductsModule } from './modules/products/products.module';
     BrandsModule,
     CategoryModule,
     ProductsModule,
+    CartModule,
+    WishlistModule,
+
+    CouponModule,
+    UsedCouponsModule,
+    OrderModule,
   ],
   controllers: [AppController],
-  providers: [AppService, S3Service,],
+  providers: [AppService, S3Service],
 })
 export class AppModule {}

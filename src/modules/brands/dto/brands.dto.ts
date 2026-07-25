@@ -1,6 +1,7 @@
 import { PartialType } from '@nestjs/mapped-types';
 import {
   IsMongoId,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPositive,
@@ -9,6 +10,7 @@ import {
 } from 'class-validator';
 import { AtLeastOne } from '../../../common/decorators/brand.decorator';
 import { Transform } from 'class-transformer';
+import { Types } from 'mongoose';
 
 export class createBrandDto {
   @IsString()
@@ -37,5 +39,7 @@ export class QueryDto {
 }
 export class MongoIdDto {
   @IsMongoId()
-  id: string;
+  @IsNotEmpty()
+ 
+  id: Types.ObjectId;
 }

@@ -22,7 +22,8 @@ import {
 } from './dto/product.dto';
 import { User } from '../../common/decorators/user.decorator';
 import type { UserDocument } from '../../DB/models/user.model';
-import { MongoIdDto } from '../brands/dto/brands.dto';
+import { MongoIdDto, QueryDto } from '../brands/dto/brands.dto';
+import { IdPipe } from '../../common/pipes/id.pipe';
 
 @Controller('api/products')
 export class ProductsController {
@@ -47,13 +48,11 @@ export class ProductsController {
       sub_images: Express.Multer.File[];
     },
   ) {
-    console.log(files);
-
     return await this.productsService.createProduct(body, user, files);
   }
 
   @Get()
-  async getProducts(@Query() query: any) {
+  async getProducts(@Query() query: QueryDto) {
     return await this.productsService.getProducts(query);
   }
 
@@ -103,4 +102,5 @@ export class ProductsController {
   ) {
     return await this.productsService.deleteProduct(params.id, user, query);
   }
+ 
 }

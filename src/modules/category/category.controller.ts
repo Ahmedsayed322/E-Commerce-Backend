@@ -21,6 +21,7 @@ import { User } from '../../common/decorators/user.decorator';
 import { type UserDocument } from '../../DB/models/user.model';
 import { DeleteQueryDto } from '../products/dto/product.dto';
 import { MongoIdDto } from '../brands/dto/brands.dto';
+import { IdPipe } from '../../common/pipes/id.pipe';
 
 @Controller('api/category')
 export class CategoryController {
@@ -44,14 +45,14 @@ export class CategoryController {
   }
 
   @Get(':id')
-  async getCategoryById(@Param() params: MongoIdDto) {
+  async getCategoryById(@Param(IdPipe) params: MongoIdDto) {
     return await this.categoryService.getCategoryById(params.id);
   }
 
   @Patch(':id')
   @Auth([RoleEnum.admin])
   async updateCategory(
-    @Param() params: MongoIdDto,
+    @Param(IdPipe) params: MongoIdDto,
     @Body() body: updateCategoryDto,
     @User() user: UserDocument,
   ) {
@@ -63,8 +64,8 @@ export class CategoryController {
     FileInterceptor('image', multerCloud({ isDiskStorage: false })),
   )
   async updateCategoryImage(
-    @Param() params: MongoIdDto,
-    @UploadedFile(ParseFilePipe) image:Express.Multer.File,
+    @Param(IdPipe) params: MongoIdDto,
+    @UploadedFile(ParseFilePipe) image: Express.Multer.File,
     @User()
     user: UserDocument,
   ) {

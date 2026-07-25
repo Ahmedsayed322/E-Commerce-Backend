@@ -17,11 +17,12 @@ import { TokenEnum } from '../../common/enum/token.enum';
 import { Auth, Roles, TokenType } from '../../common/decorators/auth.decorator';
 import { AuthorizationGuard } from '../../common/Guards/Authorization.guard';
 import { RoleEnum } from '../../common/enum/role.enum';
-import { User } from '../../common/decorators/user.decorator';
+import { tokenBody, User } from '../../common/decorators/user.decorator';
 import { ResponseInterceptors } from '../../common/interceptor/response.interceptor';
 import { FileInterceptor } from '@nestjs/platform-express';
 import multer from 'multer';
 import { multerCloud } from '../../common/utils/multer/multer.utils';
+import {type TokenPayload } from '../../common/service/token/token.service';
 
 @Controller('api/user')
 export class UserController {
@@ -63,5 +64,15 @@ export class UserController {
   ) {
     const url = await this.userService.uploadFile(user, file);
     return successfulResponse('image has uploaded successfully', 200, { url });
+  }
+  @Get('refresh')
+  @Auth([RoleEnum.user, RoleEnum.admin], TokenEnum.refresh)
+  async refreshToken(
+    @User() user: UserDocument,
+    @tokenBody() token: TokenPayload,
+  ) {
+    console.log(token);
+    
+    return await this.userService.refreshToken(user,token);
   }
 }

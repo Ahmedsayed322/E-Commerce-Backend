@@ -17,6 +17,7 @@ export class matchKeys implements ValidatorConstraintInterface {
 }
 import { registerDecorator, ValidationOptions } from 'class-validator';
 import { UserDocument } from '../../DB/models/user.model';
+import { TokenPayload } from '../service/token/token.service';
 
 export function IsMatch(
   constraints: string[],
@@ -37,4 +38,8 @@ export function IsMatch(
 export const User = createParamDecorator((data: any, ctx) => {
   const req = ctx.switchToHttp().getRequest();
   return req.user as UserDocument;
+});
+export const tokenBody = createParamDecorator((data: any, ctx) => {
+  const req = ctx.switchToHttp().getRequest();
+  return req.decoded as TokenPayload;
 });

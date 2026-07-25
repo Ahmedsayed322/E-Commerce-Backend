@@ -25,6 +25,7 @@ import { RoleEnum } from '../../common/enum/role.enum';
 import { User } from '../../common/decorators/user.decorator';
 import { type UserDocument } from '../../DB/models/user.model';
 import { DeleteQueryDto } from '../products/dto/product.dto';
+import { IdPipe } from '../../common/pipes/id.pipe';
 
 @Controller('api/brands')
 export class BrandsController {
@@ -45,7 +46,7 @@ export class BrandsController {
   @Auth([RoleEnum.admin])
   async updateBrand(
     @Body() body: updateBrandDto,
-    @Param() params: MongoIdDto,
+    @Param(IdPipe) params: MongoIdDto,
 
     @User() user: UserDocument,
   ) {
@@ -57,7 +58,7 @@ export class BrandsController {
     FileInterceptor('updatedLogo', multerCloud({ isDiskStorage: false })),
   )
   async updateBrandLogo(
-    @Param() params: MongoIdDto,
+    @Param(IdPipe) params: MongoIdDto,
     @UploadedFile(ParseFilePipe) file: Express.Multer.File,
     @User() user: UserDocument,
   ) {
@@ -69,14 +70,14 @@ export class BrandsController {
   }
 
   @Get(':id')
-  async getBrandById(@Param() params: MongoIdDto) {
+  async getBrandById(@Param(IdPipe) params: MongoIdDto) {
     return await this.brandsService.getBrandById(params.id);
   }
 
   @Delete(':id')
   @Auth([RoleEnum.admin])
   async deleteBrand(
-    @Param() params: MongoIdDto,
+    @Param(IdPipe) params: MongoIdDto,
     @User() user: UserDocument,
     @Query() query: DeleteQueryDto,
   ) {

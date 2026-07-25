@@ -3,8 +3,15 @@ import { HydratedDocument, Types, UpdateQuery } from 'mongoose';
 import { Brand } from './brand.model';
 import slugify from 'slugify';
 import { Category } from './category.model';
+import { User } from '../../common/decorators/user.decorator';
 
-@Schema({ timestamps: true })
+@Schema({
+  strictQuery: true,
+  timestamps: true,
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true },
+  virtuals: true,
+})
 export class Product {
   @Prop({
     required: true,
@@ -27,27 +34,24 @@ export class Product {
     },
   })
   slug: string;
-
   @Prop({
     maxlength: 2000,
   })
   description?: string;
-
   @Prop({
     required: true,
     min: 0,
   })
   price: number;
-
   @Prop({
     default: 0,
     min: 0,
   })
   discount: number;
-
   @Prop({
-    required: true,
+    default: 0,
     min: 0,
+  
   })
   stock: number;
 
@@ -80,17 +84,30 @@ export class Product {
     default: [],
   })
   images: string[];
-
+  @Prop({
+    type: Number,
+    required: false,
+    default: function (this: Product) {
+      if (this.discount > 0)
+        return this.price - this.price * (this.discount / 100);
+      return undefined;
+    },
+  })
+  priceAfterDiscount: number;
   @Prop({
     default: 0,
   })
+  @Prop({
+    type: Types.ObjectId,
+    ref: User.name,
+    required: true,
+  })
+  updatedBy: Types.ObjectId;
   sold: number;
-
   @Prop({
     default: 0,
   })
   ratingAverage: number;
-
   @Prop({
     default: 0,
   })
@@ -109,6 +126,12 @@ export const ProductModel = MongooseModule.forFeatureAsync([
     name: Product.name,
     useFactory: () => {
       const schema = ProductSchema;
+      schema.pre('save', function () {
+        if (this.isModified('price') || this.isModified('discount')) {
+          this.priceAfterDiscount =
+            this.price - this.price * (this.discount / 100);
+        }
+      });
       schema.pre(['updateOne', 'findOneAndUpdate'], function (next) {
         const update = this.getUpdate() as UpdateQuery<Product>;
         if (update?.title) {

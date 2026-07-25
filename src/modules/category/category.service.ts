@@ -96,23 +96,20 @@ export class CategoryService {
     });
   }
 
-  async getCategoryById(id: string) {
-    const category = await this.categoryRepo.findById(
-      Types.ObjectId.createFromHexString(id),
-    );
+  async getCategoryById(id: Types.ObjectId) {
+    const category = await this.categoryRepo.findById(id);
     if (!category) throw new NotFoundException('category not found.');
     return successfulResponse('category retrieved successfully', 200, {
       category,
     });
   }
   async updateCategoryImage(
-    id: string,
+    id: Types.ObjectId,
     user: UserDocument,
     image: Express.Multer.File,
   ) {
     try {
-      const mdId = Types.ObjectId.createFromHexString(id);
-      const category = await this.categoryRepo.findById(mdId);
+      const category = await this.categoryRepo.findById(id);
       if (!category) throw new NotFoundException('category not found');
       const oldKey = category.image;
       const [base, sub] = category.image.split('/');
@@ -124,7 +121,7 @@ export class CategoryService {
       });
 
       const updatedCategory = await this.categoryRepo.findOneAndUpdate(
-        { _id: mdId },
+        { _id: id },
         { image: url },
         { new: true },
       );
@@ -138,12 +135,11 @@ export class CategoryService {
   }
 
   async updateCategory(
-    id: string,
+    id: Types.ObjectId,
     body: updateCategoryDto,
     user: UserDocument,
   ) {
-   
-    const categoryId = Types.ObjectId.createFromHexString(id);
+    const categoryId = id;
 
     const category = await this.categoryRepo.findOne({ _id: categoryId });
     if (!category) {
@@ -205,10 +201,14 @@ export class CategoryService {
     });
   }
 
-  async deleteCategory(id: string, user: UserDocument, query: DeleteQueryDto) {
+  async deleteCategory(
+    id: Types.ObjectId,
+    user: UserDocument,
+    query: DeleteQueryDto,
+  ) {
     if (query.method === 'hard') {
       const category = await this.categoryRepo.deleteOne({
-        _id: Types.ObjectId.createFromHexString(id),
+        _id: id,
       });
       if (!category) throw new NotFoundException('Category Not Found');
       await this.s3Service.deleteFile(category.image);
@@ -218,9 +218,12 @@ export class CategoryService {
         { category },
       );
     } else if (query.method === 'soft') {
-      const category = await this.categoryRepo.softDeleteOne({
-        _id: Types.ObjectId.createFromHexString(id),
-      });
+      const category = await this.categoryRepo.softDeleteOne(
+        {
+          _id: id,
+        },
+        user._id,
+      );
       if (!category) throw new NotFoundException('Category Not Found');
       return successfulResponse(
         'category has been deleted(soft)  successfully',

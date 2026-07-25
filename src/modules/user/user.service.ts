@@ -13,11 +13,19 @@ import { compare, hash } from '../../common/utils/security/hash.service';
 import { UserDocument } from '../../DB/models/user.model';
 import { SMTPService } from '../../common/service/smtp/smtp.service';
 import { randomInt, randomUUID } from 'crypto';
-import { TokenService } from '../../common/service/token/token.service';
+import {
+  TokenPayload,
+  TokenService,
+} from '../../common/service/token/token.service';
 import { RedisService } from '../../common/service/redis/redis.service';
 import { eventEmitter } from '../../common/service/smtp/email.event';
 import { EventsEnum } from '../../common/enum/events.enum';
 import { S3Service } from '../../common/service/s3/s3.service';
+import  { Connection } from 'mongoose';
+import { CartRepo } from '../../repositories/cart.repo';
+import { InjectConnection } from '@nestjs/mongoose';
+import { WishlistRepo } from '../../repositories/wishlist.repo';
+import { RoleEnum } from '../../common/enum/role.enum';
 
 @Injectable()
 export class UserService {
@@ -27,6 +35,10 @@ export class UserService {
     private smtp: SMTPService,
     private jwt: TokenService,
     private redis: RedisService,
+    private cartModel: CartRepo,
+    private wishlistModel: WishlistRepo,
+    private tokenService: TokenService,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
   //helpers
   async generateTokens(user: UserDocument) {
@@ -72,24 +84,35 @@ export class UserService {
     if (isExist) {
       throw new ConflictException('user already exists');
     }
-    let user: UserDocument;
-    console.log({ email });
+    let user;
 
+    const session = await this.connection.startSession();
     try {
-      user = await this._userModel.create({
-        email,
-        password,
-        firstName,
-        lastName,
-        phone,
-        gender,
-      });
-    } catch (e) {
-      console.log(e);
+      await session.startTransaction();
+      user = await this._userModel.create(
+        {
+          email,
+          password,
+          firstName,
+          lastName,
+          phone,
+          gender,
+        },
+        session,
+      );
+      await this.cartModel.create({ userId: user._id }, session);
+      await this.wishlistModel.create({ userId: user._id }, session);
 
+      await session.commitTransaction();
+    } catch (e) {
+      await session.abortTransaction();
       throw new BadRequestException('failed to create user');
+    } finally {
+      await session.endSession();
     }
     const otp = randomInt(100000, 999999);
+    console.log(otp);
+
     eventEmitter.emit(EventsEnum.sendEmail, async () => {
       await this.smtp.sendOTP(user.email, 'otp', otp);
       await this.redis.setValue(this.redis.otpCodeKey(user.email), otp, {
@@ -103,7 +126,7 @@ export class UserService {
     const { email, password } = body;
     const user = await this._userModel.findOne(
       { email },
-      { password: 1, email: 1,role:1 },
+      { password: 1, email: 1, role: 1 },
     );
     if (!user) {
       throw new UnauthorizedException('invalid email/password');
@@ -124,6 +147,19 @@ export class UserService {
       subFolder: user._id,
       isDiskStorage: false,
       key: `${user._id}-${Date.now()}-pfp`,
+    });
+  }
+  async refreshToken(user: UserDocument, token: TokenPayload) {
+    const accessToken = await this.tokenService.generateAccessToken(
+      user._id,
+      user.email,
+      token.jti!,
+      user.role === RoleEnum.admin
+        ? (process.env.JWT_ACCESS_TOKEN_ADMIN as string)
+        : (process.env.JWT_ACCESS_KEY as string),
+    );
+    return successfulResponse('refreshToken done successfully', 200, {
+      accessToken,
     });
   }
 }

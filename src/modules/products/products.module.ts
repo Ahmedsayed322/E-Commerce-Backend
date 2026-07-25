@@ -12,9 +12,11 @@ import { CategoryModel } from '../../DB/models/category.model';
 import { BrandRepo } from '../../repositories/brand.repo';
 import { BrandModel } from '../../DB/models/brand.model';
 import { S3Service } from '../../common/service/s3/s3.service';
+import { WishlistRepo } from '../../repositories/wishlist.repo';
+import { WishlistModel } from '../../DB/models/wishlist.model';
 
 @Module({
-  imports: [ProductModel, UserModel, CategoryModel, BrandModel],
+  imports: [ProductModel, UserModel, CategoryModel, BrandModel, WishlistModel],
   controllers: [ProductsController],
   providers: [
     ProductsService,
@@ -25,6 +27,7 @@ import { S3Service } from '../../common/service/s3/s3.service';
     TokenService,
     BrandRepo,
     S3Service,
+    WishlistRepo,
   ],
 })
 export class ProductsModule {}

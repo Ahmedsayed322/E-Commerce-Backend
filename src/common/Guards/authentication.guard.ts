@@ -35,7 +35,6 @@ export class AuthenticationGuard implements CanActivate {
       throw new UnauthorizedException('invalid token format');
     }
     const { accessKey, refreshKey } = this.tokenService.getSignature(prefix);
-    console.log(tokenType);
 
     const secret = tokenType === TokenEnum.access ? accessKey : refreshKey;
     const { user, decoded } = await this.tokenService.decodeUser(token, secret);

@@ -31,8 +31,3 @@ export function AtLeastOne(
     });
   };
 }
-
-export const User = createParamDecorator((data: any, ctx) => {
-  const req = ctx.switchToHttp().getRequest();
-  return req.user as UserDocument;
-});

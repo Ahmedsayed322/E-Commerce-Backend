@@ -21,6 +21,8 @@ import { ProductDocument } from '../../DB/models/product.model';
 import { successfulResponse } from '../../common/utils/response/successResponse';
 import { Types } from 'mongoose';
 import { QueryDto } from '../brands/dto/brands.dto';
+import { WishlistRepo } from '../../repositories/wishlist.repo';
+import { wishlistDocument } from '../../DB/models/wishlist.model';
 
 @Injectable()
 export class ProductsService {
@@ -29,6 +31,7 @@ export class ProductsService {
     private readonly categoryRepo: CategoryRepo,
     private readonly brandRepo: BrandRepo,
     private readonly s3: S3Service,
+    private readonly wishlist: WishlistRepo,
   ) {}
   async createProduct(
     body: createProductDto,
@@ -38,8 +41,15 @@ export class ProductsService {
       sub_images: Express.Multer.File[];
     },
   ) {
-    const { title, brand, category, discount, price, stock, description } =
-      body;
+    const {
+      title,
+      brand,
+      category,
+      discount = 0,
+      price,
+      stock,
+      description,
+    } = body;
     const isExist = await this.productRepo.findOne({
       title,
     });
@@ -89,8 +99,6 @@ export class ProductsService {
       });
     } catch (e) {
       await this.s3.deleteFiles([...sub, main]);
-      console.log(e);
-
       throw new InternalServerErrorException('failed to create a product');
     }
     return successfulResponse('product has been created', 201, { product });
@@ -119,57 +127,54 @@ export class ProductsService {
     });
   }
 
-  async getProductById(id: string) {
-    const product = await this.productRepo.findById(
-      Types.ObjectId.createFromHexString(id),
-    );
+  async getProductById(id: Types.ObjectId) {
+    const product = await this.productRepo.findById(id);
     if (!product) throw new NotFoundException('product not found.');
     return successfulResponse('product retrieved successfully', 200, {
       product,
     });
   }
 
-  async updateProduct(id: string, body: updateProductDto, user: UserDocument) {
-    const updatedData: Record<string, any> = {};
-    const mdId = Types.ObjectId.createFromHexString(id);
-    if (!(await this.productRepo.findById(mdId)))
-      throw new NotFoundException('product not found');
-    if (body.price) updatedData.price = body.price;
+  async updateProduct(
+    id: Types.ObjectId,
+    body: updateProductDto,
+    user: UserDocument,
+  ) {
+    const mdId = id;
+    const doc = await this.productRepo.findById(mdId);
+    if (!doc) throw new NotFoundException('product not found');
+    if (body.price !== undefined) doc.price = body.price;
 
-    if (body.stock) updatedData.stock = body.stock;
+    if (body.stock !== undefined) doc.stock = body.stock;
 
-    if (body.title) updatedData.title = body.title;
+    if (body.discount !== undefined) doc.discount = body.discount;
 
-    if (body.discount) updatedData.discount = body.discount;
+    if (body.title !== undefined) doc.title = body.title;
 
-    if (body.description) updatedData.description = body.description;
+    if (body.description !== undefined) doc.description = body.description;
 
-    if (body.category) {
+   
+
+    if (body.category !== undefined) {
       const categoryId = Types.ObjectId.createFromHexString(body.category);
       const isExist = await this.categoryRepo.findById(categoryId);
       if (!isExist) throw new NotFoundException('category not found');
-      updatedData.category = categoryId;
+      doc.category = categoryId;
     }
-    if (body.brand) {
+    if (body.brand !== undefined) {
       const brandId = Types.ObjectId.createFromHexString(body.brand);
       const isExist = await this.brandRepo.findById(brandId);
       if (!isExist) throw new NotFoundException('brand not found');
-      updatedData.brand = brandId;
+      doc.brand = brandId;
     }
-    const updatedProduct = await this.productRepo.findOneAndUpdate(
-      {
-        _id: mdId,
-      },
-      { ...updatedData },
-      { returnDocument: 'after' },
-    );
+    await doc.save();
     return successfulResponse('product images updated successfully', 200, {
-      product: updatedProduct,
+      product: doc,
     });
   }
 
   async updateProductImages(
-    id: string,
+    id: Types.ObjectId,
     files: {
       main_image?: Express.Multer.File[];
       sub_images?: Express.Multer.File[];
@@ -177,9 +182,7 @@ export class ProductsService {
   ) {
     if (!files.main_image && files.sub_images)
       throw new BadRequestException('please provide what you want to change');
-    const product = await this.productRepo.findById(
-      Types.ObjectId.createFromHexString(id),
-    );
+    const product = await this.productRepo.findById(id);
 
     if (!product) {
       throw new NotFoundException('product not found.');
@@ -235,10 +238,14 @@ export class ProductsService {
     });
   }
 
-  async deleteProduct(id: string, user: UserDocument, query: DeleteQueryDto) {
+  async deleteProduct(
+    id: Types.ObjectId,
+    user: UserDocument,
+    query: DeleteQueryDto,
+  ) {
     if (query.method === 'hard') {
       const product = await this.productRepo.deleteOne({
-        _id: Types.ObjectId.createFromHexString(id),
+        _id: id,
       });
       if (!product) throw new NotFoundException('Product Not Found');
       await this.s3.deleteFiles([product.mainImage, ...product.images]);
@@ -248,9 +255,12 @@ export class ProductsService {
         { product },
       );
     } else if (query.method === 'soft') {
-      const product = await this.productRepo.softDeleteOne({
-        _id: Types.ObjectId.createFromHexString(id),
-      });
+      const product = await this.productRepo.softDeleteOne(
+        {
+          _id: id,
+        },
+        user._id,
+      );
       return successfulResponse(
         'product has been deleted(hard) successfully',
         200,

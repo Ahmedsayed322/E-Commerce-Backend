@@ -1,0 +1,49 @@
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import { OrderService } from './order.service';
+import { Auth } from '../../common/decorators/auth.decorator';
+import { RoleEnum } from '../../common/enum/role.enum';
+import { User } from '../../common/decorators/user.decorator';
+import { type UserDocument } from '../../DB/models/user.model';
+import { CreateOrderDto } from './dto/order.dto';
+import { Types } from 'mongoose';
+import { IdPipe } from '../../common/pipes/id.pipe';
+import { MongoIdDto } from '../brands/dto/brands.dto';
+import { type Response } from 'express';
+import { responsePage } from '../../common/html/payment.Response.html';
+
+@Controller('api/order')
+export class OrderController {
+  constructor(private readonly orderService: OrderService) {}
+  @Post()
+  @Auth([RoleEnum.admin, RoleEnum.user])
+  async createOrder(@User() user: UserDocument, @Body() body: CreateOrderDto) {
+    return await this.orderService.createOrder(body, user);
+  }
+
+  @Post('pay/:id')
+  @Auth([RoleEnum.admin, RoleEnum.user])
+  async pay(@User() user: UserDocument, @Param(IdPipe) Param: MongoIdDto) {
+    return await this.orderService.payWithPayMob(Param.id, user);
+  }
+
+  @Post('refund/:id')
+  @Auth([RoleEnum.admin])
+  async refund( @Param(IdPipe) Param: MongoIdDto) {
+    return await this.orderService.refundOrder(Param.id);
+  }
+
+  @Post('paymob/webhook')
+  async paymobWebhook(@Body() body: any, @Query() query: any) {
+    return await this.orderService.paymentWebhook(body, query.hmac);
+  }
+
+  @Get('paymob/response')
+  async paymobResponse(
+    @Body() body: any,
+    @Query() query: any,
+    @Res() res: Response,
+  ) {
+    if (query?.success === true) return res.send(responsePage);
+    return { failed: true };
+  }
+}

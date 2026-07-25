@@ -13,10 +13,13 @@ import { TokenService } from '../../common/service/token/token.service';
 import { JwtService } from '@nestjs/jwt';
 import { RedisService } from '../../common/service/redis/redis.service';
 import { S3Service } from '../../common/service/s3/s3.service';
-
+import { CartModel } from '../../DB/models/cart.model';
+import { CartRepo } from '../../repositories/cart.repo';
+import { WishlistRepo } from '../../repositories/wishlist.repo';
+import { WishlistModel } from '../../DB/models/wishlist.model';
 
 @Module({
-  imports: [UserModel],
+  imports: [UserModel, CartModel, WishlistModel],
   exports: [],
   providers: [
     S3Service,
@@ -26,6 +29,8 @@ import { S3Service } from '../../common/service/s3/s3.service';
     TokenService,
     JwtService,
     RedisService,
+    CartRepo,
+    WishlistRepo,
   ],
   controllers: [UserController],
 })

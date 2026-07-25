@@ -56,13 +56,13 @@ export class BrandsService {
     return successfulResponse('Brand created successfully', 201, { brand });
   }
   async updateBrand(
-    id: string,
+    id: Types.ObjectId,
     body: updateBrandDto,
 
     user: UserDocument,
   ) {
     const brand = await this.brandRepo.findOne({
-      _id: Types.ObjectId.createFromHexString(id),
+      _id: id,
     });
     if (!brand) {
       throw new BadRequestException('Brand not found');
@@ -70,14 +70,14 @@ export class BrandsService {
     if (body?.name) {
       const isExistingBrand = await this.brandRepo.findOne({
         name: body?.name,
-        _id: { $ne: Types.ObjectId.createFromHexString(id) },
+        _id: { $ne: id },
       });
       if (isExistingBrand) {
         throw new BadRequestException('Brand already exists');
       }
     }
     const updatedBrand = await this.brandRepo.findOneAndUpdate(
-      { _id: Types.ObjectId.createFromHexString(id) },
+      { _id: id },
       { ...body, updatedBy: user._id },
       { new: true },
     );
@@ -86,12 +86,12 @@ export class BrandsService {
     });
   }
   async updateBrandLogo(
-    id: string,
+    id: Types.ObjectId,
     file: Express.Multer.File,
     user: UserDocument,
   ) {
     const brand = await this.brandRepo.findOne({
-      _id: Types.ObjectId.createFromHexString(id),
+      _id: id,
     });
     if (!brand) {
       throw new BadRequestException('Brand not found');
@@ -109,7 +109,7 @@ export class BrandsService {
       throw new InternalServerErrorException('Failed to upload logo');
     }
     const updatedBrand = await this.brandRepo.findOneAndUpdate(
-      { _id: Types.ObjectId.createFromHexString(id) },
+      { _id: id },
       { logo: url, updatedBy: user._id },
       { new: true },
     );
@@ -133,20 +133,22 @@ export class BrandsService {
     return successfulResponse('Brands fetched successfully', 200, { brands });
   }
 
-  async getBrandById(id: string) {
-    const brand = await this.brandRepo.findById(
-      Types.ObjectId.createFromHexString(id),
-    );
+  async getBrandById(id: Types.ObjectId) {
+    const brand = await this.brandRepo.findById(id);
     if (!brand) throw new NotFoundException('brand not found.');
     return successfulResponse('brand retrieved successfully', 200, {
       brand,
     });
   }
 
-  async deleteBrand(id: string, user: UserDocument, query: DeleteQueryDto) {
+  async deleteBrand(
+    id: Types.ObjectId,
+    user: UserDocument,
+    query: DeleteQueryDto,
+  ) {
     if (query.method === 'hard') {
       const brand = await this.brandRepo.deleteOne({
-        _id: Types.ObjectId.createFromHexString(id),
+        _id: id,
       });
       if (!brand) throw new NotFoundException('brand Not Found');
       await this.s3Service.deleteFile(brand.logo);
@@ -156,9 +158,12 @@ export class BrandsService {
         { brand },
       );
     } else if (query.method === 'soft') {
-      const brand = await this.brandRepo.softDeleteOne({
-        _id: Types.ObjectId.createFromHexString(id),
-      });
+      const brand = await this.brandRepo.softDeleteOne(
+        {
+          _id: id,
+        },
+        user._id,
+      );
       if (!brand) throw new NotFoundException('brand Not Found');
       return successfulResponse(
         'brand has been deleted(soft)  successfully',

@@ -1,4 +1,5 @@
 import {
+  ClientSession,
   HydratedDocument,
   Model,
   PopulateOptions,
@@ -12,8 +13,10 @@ import {
 abstract class BaseRepository<T> {
   constructor(protected readonly model: Model<T>) {}
 
-  async create(data: Partial<T>): Promise<HydratedDocument<T>> {
-    return this.model.create(data);
+  async create(data: Partial<T>, session?: ClientSession) {
+    const doc = new this.model(data);
+    await doc.save({ session });
+    return doc;
   }
 
   async findById(
@@ -80,11 +83,12 @@ abstract class BaseRepository<T> {
 
   async softDeleteOne(
     filter: QueryFilter<T>,
+    userId: Types.ObjectId,
     options?: QueryOptions,
   ): Promise<HydratedDocument<T> | null> {
     return this.model.findOneAndUpdate(
       filter,
-      { deletedAt: new Date() } as UpdateQuery<T>,
+      { deletedAt: new Date(), updatedBy: userId } as UpdateQuery<T>,
       {
         returnDocument: 'after',
         ...options,
