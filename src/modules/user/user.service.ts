@@ -11,15 +11,11 @@ import { successfulResponse } from '../../common/utils/response/successResponse'
 import { decrypt, encrypt } from '../../common/utils/security/encrypt.service';
 import { compare, hash } from '../../common/utils/security/hash.service';
 import { UserDocument } from '../../DB/models/user.model';
-import { SMTPService } from '../../common/service/smtp/smtp.service';
-import { randomInt, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import {
   TokenPayload,
   TokenService,
 } from '../../common/service/token/token.service';
-import { RedisService } from '../../common/service/redis/redis.service';
-import { eventEmitter } from '../../common/service/smtp/email.event';
-import { EventsEnum } from '../../common/enum/events.enum';
 import { S3Service } from '../../common/service/s3/s3.service';
 import  { Connection } from 'mongoose';
 import { CartRepo } from '../../repositories/cart.repo';
@@ -32,9 +28,7 @@ export class UserService {
   constructor(
     private s3: S3Service,
     private _userModel: UserRepo,
-    private smtp: SMTPService,
     private jwt: TokenService,
-    private redis: RedisService,
     private cartModel: CartRepo,
     private wishlistModel: WishlistRepo,
     private tokenService: TokenService,
@@ -110,17 +104,7 @@ export class UserService {
     } finally {
       await session.endSession();
     }
-    const otp = randomInt(100000, 999999);
-    console.log(otp);
-
-    eventEmitter.emit(EventsEnum.sendEmail, async () => {
-      await this.smtp.sendOTP(user.email, 'otp', otp);
-      await this.redis.setValue(this.redis.otpCodeKey(user.email), otp, {
-        EX: 300,
-      });
-    });
-
-    return successfulResponse('otp has been sent to your email', 201);
+    return successfulResponse('user has been created successfully', 201);
   }
   async login(body: LoginDto) {
     const { email, password } = body;

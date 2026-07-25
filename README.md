@@ -1,98 +1,138 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# E-Commerce Backend API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A production-ready, highly structured RESTful E-Commerce Backend built using **TypeScript** and **NestJS (v11)**. This API supports advanced authentication, product inventory management, carts, wishlists, coupons, order placement with atomic transactional checks, and third-party integrations such as **AWS S3** and **PayMob Payment Gateway**.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## 🚀 Key Features
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+* **Authentication & Authorization**: Dual-prefix JWT auth (`user` and `admin`) with custom decorators and role-based guards.
+* **Product Catalog**: Paginated product listings, keyword search, category & brand filtering, and support for main/sub-image file updates.
+* **Shopping Cart & Wishlist**: Real-time cart calculations, stock validations, and wishlist tracking.
+* **Atomic Order Management**: Database transactions (using Mongoose Session Sessions) to ensure orders are created atomically and stock counts are decremented reliably.
+* **Coupon System**: Discount code validations and double-use prevention logs.
+* **Payment Gateway Integration**: Full integration with **PayMob** for processing card payments (intentions, webhooks with secure HMAC-SHA512 verification, and transaction refunds).
+* **Cloud File Storage**: Custom `multer` configurations with **AWS S3** client integration for cloud-based asset uploading.
+* **Caching & Web Sockets**: Pre-configured **Redis** client for caching and session state tracking (socket and FCM token mappings).
 
-## Project setup
+---
 
-```bash
-$ npm install
+## 🛠️ Tech Stack
+
+* **Backend**: NestJS, Express, TypeScript
+* **Database**: MongoDB with Mongoose ODM
+* **Caching & Store**: Redis
+* **Storage**: AWS S3 SDK (v3)
+* **Payment**: PayMob API
+* **Security & Utility**: JSON Web Tokens (JWT), Bcrypt, CryptoJS, Class Validator, Zod
+
+---
+
+## 📂 Project Structure
+
+```
+src/
+├── DB/
+│   └── models/          # Mongoose schemas (User, Product, Cart, Order, etc.)
+├── common/
+│   ├── Guards/          # Authentication & Authorization Guards
+│   ├── decorators/      # Custom Auth and User Param Decorators
+│   ├── enum/            # System-wide Enums (Roles, Prefixes, Order Statuses)
+│   ├── interceptors/    # Global HTTP Response Formatting Interceptors
+│   ├── pipes/           # MongoDB ObjectId validation pipes
+│   └── service/         # Services for S3, Redis, SMTP, and PayMob payments
+├── modules/
+│   ├── user/            # User signup, signin, and profile operations
+│   ├── products/        # Product catalog and file management
+│   ├── cart/            # Cart adjustments and quantity validations
+│   ├── wishlist/        # User-specific wishlist toggling
+│   ├── coupon/          # Coupon codes CRUD and checking
+│   └── order/           # Order processing, webhooks, and refunds
+├── repositories/        # Repository Pattern layer decoupling service logic from ODM
+└── main.ts              # Entry point bootstrap configuring validation pipes
 ```
 
-## Compile and run the project
+---
 
-```bash
-# development
-$ npm run start
+## ⚙️ Environment Configuration
 
-# watch mode
-$ npm run start:dev
+Create a `.env.development` or `.env.production` file in the root directory:
 
-# production mode
-$ npm run start:prod
+```ini
+PORT=3000
+WHITE_LIST=http://localhost:4200,http://127.0.0.1:5500
+
+# Databases
+DB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/dbname
+UPSTASH_REDIS_URL=rediss://<username>:<password>@redis-server.io:6379
+
+# JWT Secrets
+JWT_ACCESS_KEY=your_user_access_token_secret
+JWT_REFRESH_KEY=your_user_refresh_token_secret
+JWT_ACCESS_TOKEN_ADMIN=your_admin_access_token_secret
+JWT_REFRESH_TOKEN_ADMIN=your_admin_refresh_token_secret
+
+# Encryption
+ENCRYPT_PASSWORD=your_field_encryption_key
+
+# AWS S3 Cloud Storage
+AWS_ACCESS_KEY_ID=your_aws_access_key
+AWS_SECRET_ACCESS_KEY=your_aws_secret_key
+AWS_REGION=us-east-1
+AWS_BUCKET_NAME=your_s3_bucket_name
+
+# PayMob Payments
+SK_KEY=your_paymob_secret_key
+PK_KEY=your_paymob_public_key
+PAYMOB_INTEGRATION_ID=your_paymob_integration_id
+HMAC=your_paymob_webhook_hmac_secret
 ```
 
-## Run tests
+---
+
+## 🏎️ Running the Project
+
+### Installation
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm install
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Run Commands
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# Development (with watch mode)
+npm run start:dev
+
+# Production Build
+npm run build
+
+# Start Production Server
+npm run start:prod
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### Running Tests
 
-## Resources
+```bash
+# Unit Tests
+npm run test
 
-Check out a few resources that may come in handy when working with NestJS:
+# E2E Tests
+npm run test:e2e
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+---
 
-## Support
+## 🔑 Authentication Architecture
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Endpoints are protected by custom decorators. For example:
 
-## Stay in touch
+```typescript
+@Get('profile')
+@Auth([RoleEnum.user], TokenEnum.access)
+async getMyProfile(@User() user: UserDocument) {
+  // Access key is chosen dynamically based on token prefix (e.g. user or admin)
+}
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+* **Access prefix**: Include prefix `user <token>` or `admin <token>` in the `Authorization` request header.

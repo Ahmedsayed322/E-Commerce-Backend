@@ -22,6 +22,7 @@ import {
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import { PaymentService } from '../../common/service/payment/payment.service';
+import { DeleteQueryDto } from '../products/dto/product.dto';
 
 @Injectable()
 export class OrderService {
@@ -232,5 +233,47 @@ export class OrderService {
       throw new InternalServerErrorException(e);
     }
     return successfulResponse('order has been refunded', 200, { order });
+  }
+  async getOrders(query: any) {
+    const orders = await this.orderModel.paginate({
+      page: query.page,
+      limit: query.limit,
+    });
+    return successfulResponse('orders retrieved successfully', 200, { orders });
+  }
+  async getOrder(id: Types.ObjectId) {
+    const order = await this.orderModel.findById(id);
+    if (!order) throw new NotFoundException('order not found');
+    return successfulResponse('order retrieved successfully', 200, { order });
+  }
+  async deleteOrder(
+    id: Types.ObjectId,
+    user: UserDocument,
+    query: DeleteQueryDto,
+  ) {
+    if (query.method === 'hard') {
+      const order = await this.orderModel.deleteOne({
+        _id: id,
+      });
+      if (!order) throw new NotFoundException('order Not Found');
+      return successfulResponse(
+        'order has been deleted(hard) successfully',
+        200,
+        { order },
+      );
+    } else if (query.method === 'soft') {
+      const order = await this.orderModel.softDeleteOne(
+        {
+          _id: id,
+        },
+        user._id,
+      );
+      if (!order) throw new NotFoundException('order Not Found');
+      return successfulResponse(
+        'order has been deleted(soft)  successfully',
+        200,
+        { order },
+      );
+    }
   }
 }

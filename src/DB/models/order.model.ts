@@ -87,6 +87,8 @@ export class Order {
     type: String,
   })
   trxId: string;
+  @Prop({ type: Date })
+  deletedAt: Date;
 }
 const orderSchema = SchemaFactory.createForClass(Order);
 export type OrderDocument = HydratedDocument<Order>;

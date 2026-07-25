@@ -27,7 +27,7 @@ export class PaymentService {
     const raw = JSON.stringify({
       amount: +total,
       currency: 'EGP',
-      payment_methods: [5788810],
+      payment_methods: [Number(process.env.PAYMOB_INTEGRATION_ID)],
       items,
       extras,
       billing_data: {

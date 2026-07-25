@@ -71,7 +71,6 @@ export class UserController {
     @User() user: UserDocument,
     @tokenBody() token: TokenPayload,
   ) {
-    console.log(token);
     
     return await this.userService.refreshToken(user,token);
   }

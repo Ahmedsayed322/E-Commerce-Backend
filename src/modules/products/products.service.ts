@@ -180,7 +180,7 @@ export class ProductsService {
       sub_images?: Express.Multer.File[];
     },
   ) {
-    if (!files.main_image && files.sub_images)
+    if (!files.main_image && !files.sub_images)
       throw new BadRequestException('please provide what you want to change');
     const product = await this.productRepo.findById(id);
 
@@ -262,7 +262,7 @@ export class ProductsService {
         user._id,
       );
       return successfulResponse(
-        'product has been deleted(hard) successfully',
+        'product has been deleted(soft) successfully',
         200,
         { product },
       );
