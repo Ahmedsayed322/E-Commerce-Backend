@@ -37,8 +37,10 @@ export class ProductsService {
     body: createProductDto,
     user: UserDocument,
     files: {
-      main_image: Express.Multer.File[];
-      sub_images: Express.Multer.File[];
+      main_image?: Express.Multer.File[];
+      mainImage?: Express.Multer.File[];
+      sub_images?: Express.Multer.File[];
+      images?: Express.Multer.File[];
     },
   ) {
     const {
@@ -71,19 +73,35 @@ export class ProductsService {
       }
     }
 
-    const [main, sub] = await Promise.all([
-      this.s3.uploadFile({
-        file: files.main_image[0],
+    const mainFile = files?.main_image?.[0] || (files as any)?.mainImage?.[0];
+    const subFiles = (files?.sub_images || (files as any)?.images || []) as Express.Multer.File[];
+
+    if (!mainFile) {
+      throw new BadRequestException('Main product image (main_image) is required');
+    }
+
+    let main = '';
+    let sub: string[] = [];
+
+    try {
+      main = await this.s3.uploadFile({
+        file: mainFile,
         key: `${randomUUID()}`,
         subFolder: `${title}/main`,
         baseFolder: 'products',
-      }),
-      this.s3.uploadFiles({
-        files: files.sub_images as Express.Multer.File[],
-        subFolder: `${title}/sub`,
-        baseFolder: 'products',
-      }),
-    ]);
+      });
+
+      if (subFiles && subFiles.length > 0) {
+        sub = await this.s3.uploadFiles({
+          files: subFiles,
+          subFolder: `${title}/sub`,
+          baseFolder: 'products',
+        });
+      }
+    } catch (uploadErr) {
+      throw new InternalServerErrorException('failed to upload product images to storage');
+    }
+
     let product: ProductDocument;
     try {
       product = await this.productRepo.create({
@@ -94,11 +112,18 @@ export class ProductsService {
         description,
         discount,
         images: sub,
-        mainImage: main,
+        mainImage: main.startsWith('http')
+          ? main
+          : `${main}`,
         price,
+        updatedBy: user._id,
       });
     } catch (e) {
-      await this.s3.deleteFiles([...sub, main]);
+      if (main || sub.length) {
+        try {
+          await this.s3.deleteFiles([...sub, ...(main ? [main] : [])]);
+        } catch {}
+      }
       throw new InternalServerErrorException('failed to create a product');
     }
     return successfulResponse('product has been created', 201, { product });
@@ -177,47 +202,52 @@ export class ProductsService {
     id: Types.ObjectId,
     files: {
       main_image?: Express.Multer.File[];
+      mainImage?: Express.Multer.File[];
       sub_images?: Express.Multer.File[];
+      images?: Express.Multer.File[];
     },
   ) {
-    if (!files.main_image && !files.sub_images)
-      throw new BadRequestException('please provide what you want to change');
+    const mainFile = files?.main_image?.[0] || files?.mainImage?.[0];
+    const subFiles = (files?.sub_images || files?.images || []) as Express.Multer.File[];
+
+    if (!mainFile && (!subFiles || subFiles.length === 0))
+      throw new BadRequestException('Please provide images to update');
     const product = await this.productRepo.findById(id);
 
     if (!product) {
-      throw new NotFoundException('product not found.');
+      throw new NotFoundException('Product not found.');
     }
     let mainImage = product.mainImage;
     let images = product.images ?? [];
     const oldKeysToDelete: string[] = [];
 
-    if (files.main_image?.[0]) {
+    if (mainFile) {
       try {
         oldKeysToDelete.push(product.mainImage);
         mainImage = await this.s3.uploadFile({
-          file: files.main_image![0],
+          file: mainFile,
           key: `${randomUUID()}`,
           subFolder: `${product.title}/main`,
           baseFolder: 'products',
         });
       } catch {
         throw new InternalServerErrorException(
-          'failed to update product main_image',
+          'Failed to update product main image',
         );
       }
     }
 
-    if (files.sub_images?.length) {
+    if (subFiles && subFiles.length > 0) {
       try {
         oldKeysToDelete.push(...(product.images ?? []));
         images = await this.s3.uploadFiles({
-          files: files.sub_images as Express.Multer.File[],
+          files: subFiles,
           subFolder: `${product.title}/sub`,
           baseFolder: 'products',
         });
       } catch {
         throw new InternalServerErrorException(
-          'failed to update product images',
+          'Failed to update product sub-images',
         );
       }
     }

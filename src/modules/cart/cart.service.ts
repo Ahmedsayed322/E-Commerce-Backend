@@ -17,6 +17,16 @@ export class CartService {
     private readonly cartModel: CartRepo,
     private readonly productModel: ProductRepo,
   ) {}
+
+  private async getPopulatedCart(cartId: Types.ObjectId) {
+    return await this.cartModel.findById(cartId, {
+      populate: {
+        path: 'products.product',
+        select: 'title _id mainImage price priceAfterDiscount discount stock',
+      },
+    });
+  }
+
   async addProduct(body: AddProductToCartDto, user: UserDocument) {
     const { productId, quantity } = body;
     const modifiedProductId = Types.ObjectId.createFromHexString(productId);
@@ -56,10 +66,12 @@ export class CartService {
       await cart.save();
       newCart = cart;
     }
+    const populated = await this.getPopulatedCart(newCart._id);
     return successfulResponse('product has been added to cart', 200, {
-      cart: newCart,
+      cart: populated || newCart,
     });
   }
+
   async removeProductFromCart(id: Types.ObjectId, user: UserDocument) {
     const isExist = await this.productModel.findById(id);
     if (!isExist) throw new NotFoundException('product not found.');
@@ -70,8 +82,12 @@ export class CartService {
     if (!cart) throw new NotFoundException('product not found in your cart.');
     cart.products = cart.products.filter((p) => !p.product.equals(id));
     await cart.save();
-    return successfulResponse('product deleted from your cart ', 200, { cart });
+    const populated = await this.getPopulatedCart(cart._id);
+    return successfulResponse('product deleted from your cart ', 200, {
+      cart: populated || cart,
+    });
   }
+
   async adjustQuantity(
     id: Types.ObjectId,
     body: AdjustQuantityDto,
@@ -93,10 +109,12 @@ export class CartService {
       return p;
     });
     await cart.save();
+    const populated = await this.getPopulatedCart(cart._id);
     return successfulResponse('quantity has been updated your cart ', 200, {
-      cart,
+      cart: populated || cart,
     });
   }
+
   async getMyCart(user: UserDocument) {
     const cart = await this.cartModel.findOne(
       { userId: user._id },
@@ -104,7 +122,7 @@ export class CartService {
       {
         populate: {
           path: 'products.product',
-          select: 'title _id ',
+          select: 'title _id mainImage price priceAfterDiscount discount stock',
         },
       },
     );

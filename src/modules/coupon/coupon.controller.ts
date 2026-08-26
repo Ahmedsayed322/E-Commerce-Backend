@@ -16,12 +16,13 @@ import { CreateCouponDto, UpdateCouponDto } from './dto/coupon.dto';
 import { type UserDocument } from '../../DB/models/user.model';
 import { User } from '../../common/decorators/user.decorator';
 import { IdPipe } from '../../common/pipes/id.pipe';
-import { MongoIdDto, QueryDto } from '../brands/dto/brands.dto';
+import { MongoIdDto } from '../brands/dto/brands.dto';
 import { DeleteQueryDto } from '../products/dto/product.dto';
 
 @Controller('api/coupon')
 export class CouponController {
   constructor(private readonly couponService: CouponService) {}
+
   @Auth([RoleEnum.admin])
   @Post()
   async createCoupon(
@@ -30,11 +31,31 @@ export class CouponController {
   ) {
     return await this.couponService.createCoupon(body, user);
   }
-  @Auth([RoleEnum.admin])
+
+  @Auth([RoleEnum.admin, RoleEnum.user])
+  @Get('check/:code')
+  async checkCoupon(
+    @Param('code') code: string,
+    @User() user: UserDocument,
+  ) {
+    return await this.couponService.checkCoupon(code, user);
+  }
+
+  @Auth([RoleEnum.admin, RoleEnum.user])
+  @Get('validate/:code')
+  async validateCoupon(
+    @Param('code') code: string,
+    @User() user: UserDocument,
+  ) {
+    return await this.couponService.checkCoupon(code, user);
+  }
+
+  @Auth([RoleEnum.admin, RoleEnum.user])
   @Get()
   async getCoupons() {
     return this.couponService.getCoupons();
   }
+
   @Auth([RoleEnum.admin])
   @Patch(':id')
   async getUpdate(
@@ -44,6 +65,7 @@ export class CouponController {
   ) {
     return await this.couponService.updateCoupons(param.id, body, user);
   }
+
   @Auth([RoleEnum.admin])
   @Delete(':id')
   async deleteCoupon(

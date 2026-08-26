@@ -62,13 +62,6 @@ export class Product {
   })
   category: Types.ObjectId;
 
-  // @Prop({
-  //   type: [Types.ObjectId],
-  //   ref: 'SubCategory',
-  //   default: [],
-  // })
-  // subCategories: Types.ObjectId[];
-
   @Prop({
     type: Types.ObjectId,
     ref: Brand.name,

@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   Res,
@@ -13,8 +14,7 @@ import { Auth } from '../../common/decorators/auth.decorator';
 import { RoleEnum } from '../../common/enum/role.enum';
 import { User } from '../../common/decorators/user.decorator';
 import { type UserDocument } from '../../DB/models/user.model';
-import { CreateOrderDto } from './dto/order.dto';
-import { Types } from 'mongoose';
+import { CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
 import { IdPipe } from '../../common/pipes/id.pipe';
 import { MongoIdDto } from '../brands/dto/brands.dto';
 import { type Response } from 'express';
@@ -24,21 +24,43 @@ import { DeleteQueryDto } from '../products/dto/product.dto';
 @Controller('api/order')
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
+
   @Post()
   @Auth([RoleEnum.admin, RoleEnum.user])
   async createOrder(@User() user: UserDocument, @Body() body: CreateOrderDto) {
     return await this.orderService.createOrder(body, user);
   }
+
   @Get()
-  @Auth([RoleEnum.admin])
-  async getOrders(@Query() query: any) {
-    return await this.orderService.getOrders(query);
+  @Auth([RoleEnum.admin, RoleEnum.user])
+  async getOrders(@Query() query: any, @User() user: UserDocument) {
+    return await this.orderService.getOrders(query, user);
   }
+
   @Get(':id')
-  @Auth([RoleEnum.admin])
-  async getOrder(@Param(IdPipe) param: MongoIdDto) {
-    return await this.orderService.getOrder(param.id);
+  @Auth([RoleEnum.admin, RoleEnum.user])
+  async getOrder(@Param(IdPipe) param: MongoIdDto, @User() user: UserDocument) {
+    return await this.orderService.getOrder(param.id, user);
   }
+
+  @Patch(':id/status')
+  @Auth([RoleEnum.admin])
+  async updateOrderStatus(
+    @Param(IdPipe) param: MongoIdDto,
+    @Body() body: UpdateOrderStatusDto,
+  ) {
+    return await this.orderService.updateOrderStatus(param.id, body);
+  }
+
+  @Patch(':id')
+  @Auth([RoleEnum.admin])
+  async updateOrder(
+    @Param(IdPipe) param: MongoIdDto,
+    @Body() body: UpdateOrderStatusDto,
+  ) {
+    return await this.orderService.updateOrderStatus(param.id, body);
+  }
+
   @Post('pay/:id')
   @Auth([RoleEnum.admin, RoleEnum.user])
   async pay(@User() user: UserDocument, @Param(IdPipe) Param: MongoIdDto) {
@@ -65,6 +87,7 @@ export class OrderController {
     if (query?.success === true) return res.send(responsePage);
     return { failed: true };
   }
+
   @Delete(':id')
   @Auth([RoleEnum.admin])
   async deleteCategory(

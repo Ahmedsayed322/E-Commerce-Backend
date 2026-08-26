@@ -4,19 +4,24 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { CreateCouponDto, UpdateCouponDto } from './dto/coupon.dto';
-import { getRandomValues } from 'crypto';
 import { UserDocument } from '../../DB/models/user.model';
 import { CouponRepo } from '../../repositories/coupon.repo';
+import { UsedCouponRepo } from '../../repositories/usedCoupon.repo';
 import { successfulResponse } from '../../common/utils/response/successResponse';
 import { Types } from 'mongoose';
 import { DeleteQueryDto } from '../products/dto/product.dto';
+import crypto from 'crypto';
 
 @Injectable()
 export class CouponService {
-  constructor(private readonly couponRepo: CouponRepo) {}
+  constructor(
+    private readonly couponRepo: CouponRepo,
+    private readonly usedCouponRepo: UsedCouponRepo,
+  ) {}
+
   async createCoupon(body: CreateCouponDto, user: UserDocument) {
     const { amount, startDate, endDate } = body;
-    if (startDate > endDate)
+    if (new Date(startDate) > new Date(endDate))
       throw new BadRequestException('start date is bigger than end date');
     const code = crypto
       .randomUUID()
@@ -33,12 +38,47 @@ export class CouponService {
     });
     return successfulResponse('coupon has been created.', 201, { coupon });
   }
+
   async getCoupons() {
-    const coupons = await this.couponRepo.find({});
+    const coupons = await this.couponRepo.find({ isDeleted: { $ne: true } });
     return successfulResponse('coupons retrieved successfully', 200, {
       coupons,
     });
   }
+
+  async checkCoupon(code: string, user?: UserDocument) {
+    const cleanCode = code.trim().toUpperCase();
+    const coupon = await this.couponRepo.findOne({
+      code: cleanCode,
+      isDeleted: { $ne: true },
+    });
+    if (!coupon) {
+      throw new NotFoundException('Invalid coupon code');
+    }
+    const now = new Date();
+    if (coupon.startDate && new Date(coupon.startDate) > now) {
+      throw new BadRequestException('Coupon is not active yet');
+    }
+    if (coupon.endDate && new Date(coupon.endDate) < now) {
+      throw new BadRequestException('Coupon has expired');
+    }
+
+    if (user && user._id) {
+      const existingUsage = await this.usedCouponRepo.findOne({
+        userId: user._id,
+        couponId: coupon._id,
+      });
+      if (existingUsage) {
+        throw new BadRequestException('Coupon has already been used by your account');
+      }
+    }
+
+    return successfulResponse('Coupon is valid and available for use', 200, {
+      coupon,
+      isUsed: false,
+    });
+  }
+
   async updateCoupons(
     id: Types.ObjectId,
     body: UpdateCouponDto,
@@ -48,7 +88,7 @@ export class CouponService {
     if (!coupon) throw new NotFoundException('coupon not found');
     const startDate = body.startDate ?? coupon.startDate;
     const endDate = body.endDate ?? coupon.endDate;
-    if (startDate > endDate) {
+    if (new Date(startDate) > new Date(endDate)) {
       throw new BadRequestException('start date cannot be after end date');
     }
     const updatedCoupon = await this.couponRepo.findOneAndUpdate(
@@ -60,6 +100,7 @@ export class CouponService {
       coupon: updatedCoupon,
     });
   }
+
   async deleteCoupon(
     id: Types.ObjectId,
     user: UserDocument,

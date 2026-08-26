@@ -6,7 +6,11 @@ import {
   IsString,
   Length,
 } from 'class-validator';
-import { PaymentMethodEnum } from '../../../common/enum/order.enum';
+import {
+  OrderStatusEnum,
+  PaymentMethodEnum,
+  PaymentStatusEnum,
+} from '../../../common/enum/order.enum';
 
 export class CreateOrderDto {
   @IsString()
@@ -23,4 +27,14 @@ export class CreateOrderDto {
   @IsOptional()
   @Length(6)
   coupon: string;
+}
+
+export class UpdateOrderStatusDto {
+  @IsEnum(OrderStatusEnum)
+  @IsNotEmpty()
+  status: OrderStatusEnum;
+
+  @IsEnum(PaymentStatusEnum)
+  @IsOptional()
+  paymentStatus?: PaymentStatusEnum;
 }

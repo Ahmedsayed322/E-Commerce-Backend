@@ -1,14 +1,14 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
   Get,
   Param,
-  ParseFilePipe,
   Patch,
   Post,
   Query,
-  UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
 import { BrandsService } from './brands.service';
@@ -18,7 +18,7 @@ import {
   QueryDto,
   updateBrandDto,
 } from './dto/brands.dto';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { multerCloud } from '../../common/utils/multer/multer.utils';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { RoleEnum } from '../../common/enum/role.enum';
@@ -30,40 +30,74 @@ import { IdPipe } from '../../common/pipes/id.pipe';
 @Controller('api/brands')
 export class BrandsController {
   constructor(private readonly brandsService: BrandsService) {}
+
   @Post()
   @Auth([RoleEnum.admin])
   @UseInterceptors(
-    FileInterceptor('logo', multerCloud({ isDiskStorage: false })),
+    FileFieldsInterceptor(
+      [
+        { name: 'logo', maxCount: 1 },
+        { name: 'image', maxCount: 1 },
+      ],
+      multerCloud({ isDiskStorage: false }),
+    ),
   )
   async createBrand(
     @Body() body: createBrandDto,
-    @UploadedFile(ParseFilePipe) file: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      logo?: Express.Multer.File[];
+      image?: Express.Multer.File[];
+    },
     @User() user: UserDocument,
   ) {
+    const file = files?.logo?.[0] || files?.image?.[0];
+    if (!file) {
+      throw new BadRequestException('Brand logo file is required');
+    }
     return await this.brandsService.createBrand(body, file, user);
   }
+
   @Patch(':id')
   @Auth([RoleEnum.admin])
   async updateBrand(
     @Body() body: updateBrandDto,
     @Param(IdPipe) params: MongoIdDto,
-
     @User() user: UserDocument,
   ) {
     return await this.brandsService.updateBrand(params.id, body, user);
   }
+
   @Patch(':id/logo')
   @Auth([RoleEnum.admin])
   @UseInterceptors(
-    FileInterceptor('updatedLogo', multerCloud({ isDiskStorage: false })),
+    FileFieldsInterceptor(
+      [
+        { name: 'logo', maxCount: 1 },
+        { name: 'updatedLogo', maxCount: 1 },
+        { name: 'image', maxCount: 1 },
+      ],
+      multerCloud({ isDiskStorage: false }),
+    ),
   )
   async updateBrandLogo(
     @Param(IdPipe) params: MongoIdDto,
-    @UploadedFile(ParseFilePipe) file: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      logo?: Express.Multer.File[];
+      updatedLogo?: Express.Multer.File[];
+      image?: Express.Multer.File[];
+    },
     @User() user: UserDocument,
   ) {
+    const file =
+      files?.logo?.[0] || files?.updatedLogo?.[0] || files?.image?.[0];
+    if (!file) {
+      throw new BadRequestException('Brand logo file is required');
+    }
     return await this.brandsService.updateBrandLogo(params.id, file, user);
   }
+
   @Get('')
   async getBrands(@Query() query: QueryDto) {
     return await this.brandsService.getBrands(query);

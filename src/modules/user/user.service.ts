@@ -36,8 +36,6 @@ export class UserService {
   ) {}
   //helpers
   async generateTokens(user: UserDocument) {
-    console.log(user.role);
-
     const Jti = randomUUID();
     const accessToken =
       user.role === 'admin'

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "faq_001",
+    "category": "Brand & General",
+    "question_en": "What is OWEL and what kind of products do you offer?",
+    "question_ar": "ما هو متجر OWEL وما نوع المنتجات التي تقدمونها؟",
+    "answer_en": "OWEL is a luxury digital boutique specializing in high-end lifestyle electronics, master-crafted acoustic equipment, precision timepieces, and curated designer pieces from premier global houses like Apple, Bang & Olufsen, Master & Dynamic, and Sony.",
+    "answer_ar": "متجر OWEL هو بوتيك إلكتروني فاخر يقدم أرقى الإلكترونيات العصرية، الأجهزة الصوتية الاحترافية، الساعات الفاخرة، والقطع التصميمية المختارة من كبرى الدور العالمية مثل Apple وBang & Olufsen وMaster & Dynamic وSony."
+  },
+  {
+    "id": "faq_002",
+    "category": "Payments",
+    "question_en": "What payment methods are supported at OWEL?",
+    "question_ar": "ما هي طرق الدفع المتاحة في OWEL؟",
+    "answer_en": "We support secure Online Card Payments (Visa, MasterCard, Meeza) powered by Paymob with 3D Secure verification, as well as Cash on Delivery (COD).",
+    "answer_ar": "نقبل الدفع الإلكتروني الآمن بالبطاقات البنكية (فيزا، ماستركارد، ميزة) عبر بوابة Paymob المؤمنة بتقنية 3D Secure، بالإضافة إلى خيار الدفع عند الاستلام (COD)."
+  },
+  {
+    "id": "faq_003",
+    "category": "Coupons",
+    "question_en": "How do discount coupons work, and can I use the same coupon multiple times?",
+    "question_ar": "كيف تعمل كوبونات الخصم، وهل يمكنني استخدام نفس الكوبون أكثر من مرة؟",
+    "answer_en": "Coupons provide percentage discounts on your order subtotal. Each registered user can use a coupon code only once. If you attempt to reuse an already redeemed coupon, the system will notify you that it has already been used by your account.",
+    "answer_ar": "توفر الكوبونات خصماً بنسبة مئوية على إجمالي المنتجات في السلة. يحق لكل حساب مسجل استخدام الكوبون لمرة واحدة فقط. وإذا حاولت استخدامه مجدداً، سيخبرك النظام بأن الكوبون قد تم استخدامه بالفعل على حسابك."
+  },
+  {
+    "id": "faq_004",
+    "category": "Coupons",
+    "question_en": "What are some active coupon codes I can test?",
+    "question_ar": "ما هي بعض أكواد الخصم النشطة التي يمكنني تجربتها؟",
+    "answer_en": "You can try codes like WELCOME10 for 10% off, OWEL20 for 20% off, or SUPER50 for exclusive promotions (subject to expiration dates and single-use rules).",
+    "answer_ar": "يمكنك تجربة أكواد مثل WELCOME10 لخصم 10%، أو OWEL20 لخصم 20%، أو SUPER50 للعروض الحصرية (وفقاً لصلاحية الكوبون وقاعدة الاستخدام لمرة واحدة)."
+  },
+  {
+    "id": "faq_005",
+    "category": "Shipping",
+    "question_en": "How much does shipping cost and how long does it take?",
+    "question_ar": "كم تبلغ تكلفة الشحن وكم يستغرق التوصيل؟",
+    "answer_en": "We offer Complimentary Express Delivery on all orders over $150. Delivery takes 1 to 3 business days for domestic shipments and 3 to 5 business days for regional express delivery in our signature Obsidian packaging.",
+    "answer_ar": "نوفر شحناً سريعاً مجانياً لجميع الطلبات التي تتجاوز 150 دولاراً. يستغرق التوصيل من 1 إلى 3 أيام عمل للشحنات المحلية ومن 3 إلى 5 أيام عمل للتوصيل الإقليمي، وتصلك المنتجات في تغليفنا الفاخر باللون الأسود الملكي."
+  },
+  {
+    "id": "faq_006",
+    "category": "Returns & Refunds",
+    "question_en": "What is the return and refund policy at OWEL?",
+    "question_ar": "ما هي سياسة الاسترجاع واسترداد الأموال في OWEL؟",
+    "answer_en": "We offer a 14-day concierge return policy for unused items in original packaging. Card refunds are processed directly through Paymob back to your payment card within 3 to 7 business days.",
+    "answer_ar": "نوفر سياسة استرجاع مرنة خلال 14 يوماً من استلام الطلب بشرط أن يكون المنتج بحالته الأصلية وتغليفه غير المستخدم. تتم معالجة المبالغ المستردة مباشرة عبر Paymob وإعادتها لنفس البطاقة خلال 3 إلى 7 أيام عمل."
+  },
+  {
+    "id": "faq_007",
+    "category": "Orders",
+    "question_en": "How can I track my order status?",
+    "question_ar": "كيف يمكنني تتبع حالة طلبي؟",
+    "answer_en": "You can track your orders by navigating to 'My Orders & Receipts' in your account menu. You will see real-time statuses such as Pending, In Transit (Shipping), Delivered, or Cancelled along with complete order details.",
+    "answer_ar": "يمكنك تتبع طلباتك بالذهاب إلى 'طلباتي وإيصالاتي' (My Orders & Receipts) من القائمة. ستشاهد التحديث المباشر لحالة الطلب: قيد المعالجة (Pending)، جاري التوصيل (Shipping)، تم التوصيل (Delivered)، أو ملغي (Cancelled) مع كافة تفاصيل الفاتورة."
+  },
+  {
+    "id": "faq_008",
+    "category": "Reviews",
+    "question_en": "How do product reviews and ratings work?",
+    "question_ar": "كيف يعمل نظام تقييم المنتجات وكتابة المراجعات؟",
+    "answer_en": "Ratings start at 0.0 stars for new products and update dynamically based on verified patron reviews. Any signed-in customer can leave a 0 to 5-star rating with an optional comment, and authors can edit or remove their reviews anytime.",
+    "answer_ar": "تبدأ تقييمات المنتجات الجديدة من 0.0 نجمة ويتم حساب المتوسط تلقائياً بناءً على تقييمات العملاء الموثوقين. يمكن لأي عميل مسجل كتابة تقييم من 0 إلى 5 نجوم مع تعليق توضيحي، كما يمكنه تعديل أو حذف مراجعته في أي وقت."
+  },
+  {
+    "id": "faq_009",
+    "category": "Cart & Wishlist",
+    "question_en": "What happens to my cart and wishlist when I log out?",
+    "question_ar": "ماذا يحدث للسلة وقائمة الرغبات عند تسجيل الخروج؟",
+    "answer_en": "For your privacy and security, active cart contents, applied promo codes, and wishlist selections are reset on logout. Once you sign back into your account, your saved profile data is automatically restored.",
+    "answer_ar": "حفاظاً على خصوصيتك وأمان حسابك، يتم تفريغ السلة النشطة وإلغاء كوبونات الخصم وقائمة الرغبات عند تسجيل الخروج، وبمجرد تسجيل الدخول مجدداً يتم استعادة بياناتك المرتبطة بحسابك تلقائياً."
+  },
+  {
+    "id": "faq_010",
+    "category": "Support",
+    "question_en": "How can I contact the OWEL concierge team?",
+    "question_ar": "كيف يمكنني التواصل مع فريق خدمة العملاء (Concierge) في OWEL؟",
+    "answer_en": "You can reach our concierge team 24/7 via email at concierge@owel.com or support@owel.com, or through this AI Concierge assistant.",
+    "answer_ar": "يمكنك التواصل مع فريق الكونسيرج الفندقي على مدار الساعة عبر البريد الإلكتروني concierge@owel.com أو support@owel.com، أو عبر التحدث مباشرة مع المساعد الذكي."
+  }
+]

@@ -42,7 +42,7 @@ export class UserController {
     return await this.userService.login(body);
   }
   @Get('profile')
-  @Auth([RoleEnum.user], TokenEnum.access)
+  @Auth([RoleEnum.user, RoleEnum.admin], TokenEnum.access)
   @UseInterceptors(ResponseInterceptors)
   async getMyProfile(@User() user: UserDocument) {
     return successfulResponse('done', 200, {
@@ -50,7 +50,7 @@ export class UserController {
     });
   }
   @Post('upload')
-  @Auth()
+  @Auth([RoleEnum.user, RoleEnum.admin], TokenEnum.access)
   @UseInterceptors(
     ResponseInterceptors,
     FileInterceptor(

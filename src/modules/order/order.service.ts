@@ -23,6 +23,7 @@ import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import { PaymentService } from '../../common/service/payment/payment.service';
 import { DeleteQueryDto } from '../products/dto/product.dto';
+import { RoleEnum } from '../../common/enum/role.enum';
 
 @Injectable()
 export class OrderService {
@@ -40,14 +41,25 @@ export class OrderService {
     let discount = 0;
     let couponId: Types.ObjectId | undefined = undefined;
     if (coupon) {
-      const isValid = await this.couponModel.findOne({ code: coupon });
+      const cleanCoupon = coupon.trim().toUpperCase();
+      const isValid = await this.couponModel.findOne({
+        code: cleanCoupon,
+        isDeleted: { $ne: true },
+      });
       if (!isValid) throw new BadRequestException('invalid coupon');
+      const now = new Date();
+      if (isValid.startDate && new Date(isValid.startDate) > now) {
+        throw new BadRequestException('coupon is not active yet');
+      }
+      if (isValid.endDate && new Date(isValid.endDate) < now) {
+        throw new BadRequestException('coupon has expired');
+      }
       const existingUsage = await this.usedCouponRepo.findOne({
         userId: user._id,
         couponId: isValid._id,
       });
       if (existingUsage) {
-        throw new BadRequestException(' coupon already used');
+        throw new BadRequestException('coupon already used');
       }
       discount = isValid.amount / 100;
       couponId = isValid._id;
@@ -104,13 +116,18 @@ export class OrderService {
       }
       if (paymentMethod === PaymentMethodEnum.CASH) {
         cart.products = [];
+          if (couponId) {
+            await this.usedCouponRepo.create({
+              userId: user._id,
+              couponId: couponId,
+            });
+          }
+
         await cart.save({ validateModifiedOnly: true, session: session });
       }
       session.commitTransaction();
     } catch (e) {
       session.abortTransaction();
-      console.log(e);
-
       throw new BadRequestException('something went wrong');
     }
 
@@ -131,8 +148,7 @@ export class OrderService {
           {
             path: 'cart',
             populate: {
-              path: 'products',
-              populate: 'product',
+              path: 'products.product',
             },
           },
           {
@@ -141,11 +157,31 @@ export class OrderService {
         ],
       },
     );
-    if (!order) throw new NotFoundException('order not found');
+    if (!order) throw new NotFoundException('order not found or already paid');
     let discount = 0;
     if (order.coupon) {
-      discount = order.coupon['amount'] / 100;
+      discount = ((order.coupon as any).amount || 0) / 100;
     }
+    const cartProducts = (order.cart as any)?.products || [];
+    const items = cartProducts.map((p: any) => {
+      const itemPrice =
+        p.product?.priceAfterDiscount ??
+        p.finalPrice ??
+        p.product?.price ??
+        100;
+      return {
+        name: p.product?.title || 'Store Item',
+        description: p.product?.description
+          ? p.product.description.substring(0, 100)
+          : 'Item description',
+        amount: Math.max(
+          1,
+          Math.round((itemPrice - itemPrice * discount) * 100),
+        ),
+        quantity: p.quantity || 1,
+      };
+    });
+
     const paymentLink = await this.paymentGateway.createIntention({
       address: order.address,
       orderId: order._id,
@@ -153,21 +189,19 @@ export class OrderService {
         orderId: order._id,
       },
       user,
-      total: order.totalPrice * 100,
+      total: Math.max(100, Math.round(order.totalPrice * 100)),
       phone_number: order.phone,
-      items: order.cart['products'].map((p) => {
-        console.log(p);
-
-        return {
-          name: p.product.title,
-          description: p.product.description,
-          amount:
-            (p.product.priceAfterDiscount -
-              p.product.priceAfterDiscount * discount) *
-            100,
-          quantity: p.quantity,
-        };
-      }),
+      items:
+        items.length > 0
+          ? items
+          : [
+              {
+                name: 'Order Payment',
+                description: 'Store Order',
+                amount: Math.max(100, Math.round(order.totalPrice * 100)),
+                quantity: 1,
+              },
+            ],
     });
     return successfulResponse('done', 200, { paymentLink });
   }
@@ -234,15 +268,104 @@ export class OrderService {
     }
     return successfulResponse('order has been refunded', 200, { order });
   }
-  async getOrders(query: any) {
+
+  async updateOrderStatus(id: Types.ObjectId, body: any) {
+    const { status, paymentStatus } = body;
+    const updateData: any = {};
+    if (status) {
+      updateData.status = status;
+      if (status === OrderStatusEnum.DELIVERED) {
+        updateData.arrivedAt = new Date();
+      }
+    }
+    if (paymentStatus) {
+      updateData.paymentStatus = paymentStatus;
+    }
+
+    const order = await this.orderModel.findOneAndUpdate(
+      { _id: id },
+      updateData,
+      {
+        returnDocument: 'after',
+        populate: [
+          {
+            path: 'cart',
+            populate: {
+              path: 'products.product',
+              select: 'title mainImage price priceAfterDiscount',
+            },
+          },
+          {
+            path: 'user',
+            select: 'firstName lastName email phone avatar addresses',
+          },
+          {
+            path: 'coupon',
+          },
+        ],
+      },
+    );
+    if (!order) throw new NotFoundException('Order not found');
+
+    return successfulResponse('Order status updated successfully', 200, {
+      order,
+    });
+  }
+  async getOrders(query: any, user: UserDocument) {
+    const search: any = {};
+    if (user.role !== RoleEnum.admin) {
+      search.user = user._id;
+    }
     const orders = await this.orderModel.paginate({
-      page: query.page,
-      limit: query.limit,
+      page: query?.page,
+      limit: query?.limit || 50,
+      search,
+      populate: [
+        {
+          path: 'cart',
+          populate: {
+            path: 'products.product',
+            select: 'title mainImage price priceAfterDiscount',
+          },
+        },
+        {
+          path: 'user',
+          select: 'firstName lastName email phone avatar',
+        },
+        {
+          path: 'coupon',
+        },
+      ],
     });
     return successfulResponse('orders retrieved successfully', 200, { orders });
   }
-  async getOrder(id: Types.ObjectId) {
-    const order = await this.orderModel.findById(id);
+  async getOrder(id: Types.ObjectId, user: UserDocument) {
+    const query: any = { _id: id };
+    if (user.role !== RoleEnum.admin) {
+      query.user = user._id;
+    }
+    const order = await this.orderModel.findOne(
+      query,
+      {},
+      {
+        populate: [
+          {
+            path: 'cart',
+            populate: {
+              path: 'products.product',
+              select: 'title mainImage price priceAfterDiscount',
+            },
+          },
+          {
+            path: 'user',
+            select: 'firstName lastName email phone avatar addresses',
+          },
+          {
+            path: 'coupon',
+          },
+        ],
+      },
+    );
     if (!order) throw new NotFoundException('order not found');
     return successfulResponse('order retrieved successfully', 200, { order });
   }

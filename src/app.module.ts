@@ -16,9 +16,20 @@ import { WishlistModule } from './modules/wishlist/wishlist.module';
 import { CouponModule } from './modules/coupon/coupon.module';
 import { OrderModule } from './modules/order/order.module';
 import { UsedCouponsModule } from './modules/usedCoupons/usedCoupons.module';
+import { ReviewModule } from './modules/review/review.module';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60000,
+          limit: 20,
+        },
+      ],
+    }),
+
     ConfigModule.forRoot({
       envFilePath: ['.env.development', '.env.production'],
       isGlobal: true,
@@ -26,13 +37,7 @@ import { UsedCouponsModule } from './modules/usedCoupons/usedCoupons.module';
 
     UserModule,
     redisModule,
-    MongooseModule.forRoot(process.env.DB_URI!, {
-      onConnectionCreate(con) {
-        con.on('connected', () => {
-          console.log('database connected');
-        });
-      },
-    }),
+    MongooseModule.forRoot(process.env.DB_URI!),
     BrandsModule,
     CategoryModule,
     ProductsModule,
@@ -42,6 +47,7 @@ import { UsedCouponsModule } from './modules/usedCoupons/usedCoupons.module';
     CouponModule,
     UsedCouponsModule,
     OrderModule,
+    ReviewModule,
   ],
   controllers: [AppController],
   providers: [AppService, S3Service],

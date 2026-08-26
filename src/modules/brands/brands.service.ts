@@ -97,7 +97,6 @@ export class BrandsService {
       throw new BadRequestException('Brand not found');
     }
     const urlFragments = brand.logo.split('/');
-    console.log(brand.logo.split('/'));
 
     const url = await this.s3Service.uploadFile({
       file,

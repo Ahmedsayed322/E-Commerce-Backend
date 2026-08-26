@@ -125,7 +125,7 @@ abstract class BaseRepository<T> {
     limit?: number;
     sort?: any;
     opt?: QueryOptions<T>;
-    populate?: PopulateOptions;
+    populate?: PopulateOptions | PopulateOptions[] | any;
     search?: QueryFilter<T>;
   }) {
     page = +page! || 1;

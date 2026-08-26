@@ -28,13 +28,16 @@ import { IdPipe } from '../../common/pipes/id.pipe';
 @Controller('api/products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
+
   @Post()
   @Auth([RoleEnum.admin])
   @UseInterceptors(
     FileFieldsInterceptor(
       [
         { name: 'main_image', maxCount: 1 },
-        { name: 'sub_images', maxCount: 3 },
+        { name: 'mainImage', maxCount: 1 },
+        { name: 'sub_images', maxCount: 6 },
+        { name: 'images', maxCount: 6 },
       ],
       multerCloud({ isDiskStorage: false }),
     ),
@@ -44,8 +47,10 @@ export class ProductsController {
     @User() user: UserDocument,
     @UploadedFiles()
     files: {
-      main_image: Express.Multer.File[];
-      sub_images: Express.Multer.File[];
+      main_image?: Express.Multer.File[];
+      mainImage?: Express.Multer.File[];
+      sub_images?: Express.Multer.File[];
+      images?: Express.Multer.File[];
     },
   ) {
     return await this.productsService.createProduct(body, user, files);
@@ -77,7 +82,9 @@ export class ProductsController {
     FileFieldsInterceptor(
       [
         { name: 'main_image', maxCount: 1 },
-        { name: 'sub_images', maxCount: 3 },
+        { name: 'mainImage', maxCount: 1 },
+        { name: 'sub_images', maxCount: 6 },
+        { name: 'images', maxCount: 6 },
       ],
       multerCloud({ isDiskStorage: false }),
     ),
@@ -87,7 +94,9 @@ export class ProductsController {
     @UploadedFiles()
     files: {
       main_image?: Express.Multer.File[];
+      mainImage?: Express.Multer.File[];
       sub_images?: Express.Multer.File[];
+      images?: Express.Multer.File[];
     },
   ) {
     return await this.productsService.updateProductImages(params.id, files);
@@ -102,5 +111,4 @@ export class ProductsController {
   ) {
     return await this.productsService.deleteProduct(params.id, user, query);
   }
- 
 }

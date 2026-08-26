@@ -1,20 +1,20 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
   Get,
   Param,
-  ParseFilePipe,
   Patch,
   Post,
   Query,
-  UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { RoleEnum } from '../../common/enum/role.enum';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { multerCloud } from '../../common/utils/multer/multer.utils';
 import { createCategoryDto, updateCategoryDto } from './dto/Category.dto';
 import { User } from '../../common/decorators/user.decorator';
@@ -26,16 +26,31 @@ import { IdPipe } from '../../common/pipes/id.pipe';
 @Controller('api/category')
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
+
   @Post()
   @Auth([RoleEnum.admin])
   @UseInterceptors(
-    FileInterceptor('image', multerCloud({ isDiskStorage: false })),
+    FileFieldsInterceptor(
+      [
+        { name: 'image', maxCount: 1 },
+        { name: 'file', maxCount: 1 },
+      ],
+      multerCloud({ isDiskStorage: false }),
+    ),
   )
   async createCategory(
     @Body() body: createCategoryDto,
-    @UploadedFile(ParseFilePipe) file: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      image?: Express.Multer.File[];
+      file?: Express.Multer.File[];
+    },
     @User() user: UserDocument,
   ) {
+    const file = files?.image?.[0] || files?.file?.[0];
+    if (!file) {
+      throw new BadRequestException('Category image file is required');
+    }
     return await this.categoryService.createCategory(body, file, user);
   }
 
@@ -58,17 +73,32 @@ export class CategoryController {
   ) {
     return await this.categoryService.updateCategory(params.id, body, user);
   }
+
   @Patch(':id/image')
   @Auth([RoleEnum.admin])
   @UseInterceptors(
-    FileInterceptor('image', multerCloud({ isDiskStorage: false })),
+    FileFieldsInterceptor(
+      [
+        { name: 'image', maxCount: 1 },
+        { name: 'updatedImage', maxCount: 1 },
+      ],
+      multerCloud({ isDiskStorage: false }),
+    ),
   )
   async updateCategoryImage(
     @Param(IdPipe) params: MongoIdDto,
-    @UploadedFile(ParseFilePipe) image: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      image?: Express.Multer.File[];
+      updatedImage?: Express.Multer.File[];
+    },
     @User()
     user: UserDocument,
   ) {
+    const image = files?.image?.[0] || files?.updatedImage?.[0];
+    if (!image) {
+      throw new BadRequestException('Category image file is required');
+    }
     return await this.categoryService.updateCategoryImage(
       params.id,
       user,

@@ -1,138 +1,133 @@
-# E-Commerce Backend API
+# OWEL — Luxury E-Commerce Backend (NestJS, MongoDB & S3)
 
-A production-ready, highly structured RESTful E-Commerce Backend built using **TypeScript** and **NestJS (v11)**. This API supports advanced authentication, product inventory management, carts, wishlists, coupons, order placement with atomic transactional checks, and third-party integrations such as **AWS S3** and **PayMob Payment Gateway**.
-
----
-
-## 🚀 Key Features
-
-* **Authentication & Authorization**: Dual-prefix JWT auth (`user` and `admin`) with custom decorators and role-based guards.
-* **Product Catalog**: Paginated product listings, keyword search, category & brand filtering, and support for main/sub-image file updates.
-* **Shopping Cart & Wishlist**: Real-time cart calculations, stock validations, and wishlist tracking.
-* **Atomic Order Management**: Database transactions (using Mongoose Session Sessions) to ensure orders are created atomically and stock counts are decremented reliably.
-* **Coupon System**: Discount code validations and double-use prevention logs.
-* **Payment Gateway Integration**: Full integration with **PayMob** for processing card payments (intentions, webhooks with secure HMAC-SHA512 verification, and transaction refunds).
-* **Cloud File Storage**: Custom `multer` configurations with **AWS S3** client integration for cloud-based asset uploading.
-* **Caching & Web Sockets**: Pre-configured **Redis** client for caching and session state tracking (socket and FCM token mappings).
+An enterprise-grade RESTful API backend engineered for the **OWEL** luxury lifestyle and electronics e-commerce platform. Built with **NestJS**, **Mongoose (MongoDB)**, **AWS S3 Cloud Storage**, **Paymob Payment Gateway**, and **Redis**.
 
 ---
 
-## 🛠️ Tech Stack
+## 🏛️ Architectural Highlights & Features
 
-* **Backend**: NestJS, Express, TypeScript
-* **Database**: MongoDB with Mongoose ODM
-* **Caching & Store**: Redis
-* **Storage**: AWS S3 SDK (v3)
-* **Payment**: PayMob API
-* **Security & Utility**: JSON Web Tokens (JWT), Bcrypt, CryptoJS, Class Validator, Zod
+- **Modular Clean Architecture**: Domain-driven modules (`Auth`, `User`, `Products`, `Category`, `Brands`, `Cart`, `Wishlist`, `Coupon`, `Order`, `Review`).
+- **Repository Pattern**: Extends a generic `BaseRepository<T>` for query abstraction, filtering, sorting, pagination, and paranoid soft deletion.
+- **Authentication & RBAC**: JWT Access & Refresh Token architecture with Role-Based Access Control (`admin`, `user`).
+- **Payment Processing**: Integrated with **Paymob Gateway** (3D Secure verification, callback signatures, and transaction webhooks).
+- **Paranoid Soft Deletion**: Models support non-destructive deletion with paranoid query hooks and restoration support.
+- **Dynamic Rating Computation**: Automated recalculation of product average rating (`0.0` to `5.0`) and total verified reviews on review mutations.
+- **S3 Media Storage**: Multi-image product uploads supporting 1:1 main cover and up to 6 gallery sub-images.
+
+---
+
+## 🛠️ Tech Stack & Dependencies
+
+- **Runtime**: Node.js & TypeScript
+- **Framework**: [NestJS](https://nestjs.com/)
+- **Database**: [MongoDB](https://www.mongodb.com/) via Mongoose
+- **Caching & Rate Limiting**: [Redis](https://redis.io/) (Upstash)
+- **Object Storage**: AWS S3 (`@aws-sdk/client-s3`)
+- **Payments**: Paymob Payment Gateway
+- **Validation**: `class-validator` & `class-transformer`
 
 ---
 
 ## 📂 Project Structure
 
 ```
-src/
-├── DB/
-│   └── models/          # Mongoose schemas (User, Product, Cart, Order, etc.)
-├── common/
-│   ├── Guards/          # Authentication & Authorization Guards
-│   ├── decorators/      # Custom Auth and User Param Decorators
-│   ├── enum/            # System-wide Enums (Roles, Prefixes, Order Statuses)
-│   ├── interceptors/    # Global HTTP Response Formatting Interceptors
-│   ├── pipes/           # MongoDB ObjectId validation pipes
-│   └── service/         # Services for S3, Redis, SMTP, and PayMob payments
-├── modules/
-│   ├── user/            # User signup, signin, and profile operations
-│   ├── products/        # Product catalog and file management
-│   ├── cart/            # Cart adjustments and quantity validations
-│   ├── wishlist/        # User-specific wishlist toggling
-│   ├── coupon/          # Coupon codes CRUD and checking
-│   └── order/           # Order processing, webhooks, and refunds
-├── repositories/        # Repository Pattern layer decoupling service logic from ODM
-└── main.ts              # Entry point bootstrap configuring validation pipes
+├── src/
+│   ├── common/             # Interceptors, guards, decorators, pipes, S3 service
+│   ├── DB/                 # Mongoose schemas, models, and database seeds
+│   │   ├── models/         # User, Product, Category, Brand, Cart, Wishlist, Order, Review, Coupon
+│   │   └── seeds/          # Comprehensive luxury catalog seeder
+│   ├── modules/            # Feature modules
+│   │   ├── auth/           # Authentication endpoints & JWT issuance
+│   │   ├── brands/         # Brand catalog management
+│   │   ├── category/       # Category taxonomy
+│   │   ├── products/       # Dual-endpoint product specifications & media upload
+│   │   ├── cart/           # User bag management & price computations
+│   │   ├── wishlist/       # Saved items
+│   │   ├── coupon/         # Promo coupons with single-use verification
+│   │   ├── order/          # Order placement, status tracking & Paymob checkout
+│   │   ├── review/         # Patron ratings and reviews (0.0 to 5.0)
+│   │   └── user/           # User profiles and roles
+│   ├── repositories/       # Generic & specialized MongoDB repositories
+│   ├── app.module.ts       # Root module configuration
+│   └── main.ts             # Application entrypoint & global validation pipes
 ```
 
 ---
 
-## ⚙️ Environment Configuration
+## ⚙️ Environment Variables Configuration
 
 Create a `.env.development` or `.env.production` file in the root directory:
 
-```ini
+```env
 PORT=3000
-WHITE_LIST=http://localhost:4200,http://127.0.0.1:5500
+DB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/owel_db
+JWT_ACCESS_SECRET=your_jwt_access_secret_key
+JWT_REFRESH_SECRET=your_jwt_refresh_secret_key
+ACCESS_TOKEN_EXPIRES_IN=1h
+REFRESH_TOKEN_EXPIRES_IN=7d
 
-# Databases
-DB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/dbname
-UPSTASH_REDIS_URL=rediss://<username>:<password>@redis-server.io:6379
-
-# JWT Secrets
-JWT_ACCESS_KEY=your_user_access_token_secret
-JWT_REFRESH_KEY=your_user_refresh_token_secret
-JWT_ACCESS_TOKEN_ADMIN=your_admin_access_token_secret
-JWT_REFRESH_TOKEN_ADMIN=your_admin_refresh_token_secret
-
-# Encryption
-ENCRYPT_PASSWORD=your_field_encryption_key
-
-# AWS S3 Cloud Storage
+# AWS S3 Storage
+AWS_REGION=eu-central-1
 AWS_ACCESS_KEY_ID=your_aws_access_key
 AWS_SECRET_ACCESS_KEY=your_aws_secret_key
-AWS_REGION=us-east-1
 AWS_BUCKET_NAME=your_s3_bucket_name
 
-# PayMob Payments
-SK_KEY=your_paymob_secret_key
-PK_KEY=your_paymob_public_key
-PAYMOB_INTEGRATION_ID=your_paymob_integration_id
-HMAC=your_paymob_webhook_hmac_secret
+# Redis Cache
+UPSTASH_REDIS_URL=redis://default:<password>@<host>:<port>
+
+# Paymob Gateway
+PAYMOB_API_KEY=your_paymob_api_key
+PAYMOB_INTEGRATION_ID=your_integration_id
+PAYMOB_IFRAME_ID=your_iframe_id
+PAYMOB_HMAC=your_hmac_secret
 ```
 
 ---
 
-## 🏎️ Running the Project
+## 🚀 Getting Started
 
-### Installation
-
+### 1. Installation
 ```bash
 npm install
 ```
 
-### Run Commands
-
+### 2. Database Seeding (Optional)
+Populates the database with luxury electronics, audio pieces, brands, categories, and promo coupons:
 ```bash
-# Development (with watch mode)
+npm run seed
+```
+* **Demo Admin**: `admin@ecommerce.com` / `Admin@123456`
+* **Demo Customer**: `user@ecommerce.com` / `User@123456`
+
+### 3. Running the Server
+```bash
+# Development Mode
 npm run start:dev
 
-# Production Build
+# Production Build & Start
 npm run build
-
-# Start Production Server
 npm run start:prod
-```
-
-### Running Tests
-
-```bash
-# Unit Tests
-npm run test
-
-# E2E Tests
-npm run test:e2e
 ```
 
 ---
 
-## 🔑 Authentication Architecture
+## 📖 Key API Endpoints Reference
 
-Endpoints are protected by custom decorators. For example:
-
-```typescript
-@Get('profile')
-@Auth([RoleEnum.user], TokenEnum.access)
-async getMyProfile(@User() user: UserDocument) {
-  // Access key is chosen dynamically based on token prefix (e.g. user or admin)
-}
-```
-
-* **Access prefix**: Include prefix `user <token>` or `admin <token>` in the `Authorization` request header.
+| Method | Endpoint | Description | Access |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/user/signup` | Register new user account | Public |
+| `POST` | `/api/user/signin` | Sign in & receive JWT tokens | Public |
+| `GET` | `/api/user/profile` | Get authenticated profile | Authenticated |
+| `GET` | `/api/products` | Paginated catalog with search/filter | Public |
+| `GET` | `/api/products/:id` | Get product details by ID | Public |
+| `POST` | `/api/products` | Create product with cover & sub-images | Admin |
+| `PATCH` | `/api/products/:id` | Update product text metadata (JSON) | Admin |
+| `PATCH` | `/api/products/:id/images` | Update cover & gallery images (FormData)| Admin |
+| `GET` | `/api/cart` | Get current user's shopping bag | Authenticated |
+| `POST` | `/api/cart/add` | Add product to bag with quantity | Authenticated |
+| `GET` | `/api/coupon/check/:code` | Validate coupon & check single-use rule | Authenticated |
+| `POST` | `/api/order` | Place order (COD or Card) | Authenticated |
+| `POST` | `/api/order/pay/:id` | Generate Paymob payment token & URL | Authenticated |
+| `PATCH` | `/api/order/:id/status` | Update fulfillment / payment status | Admin |
+| `POST` | `/api/review` | Submit verified review & rating (0–5) | Authenticated |
+| `GET` | `/api/review/product/:id`| Retrieve reviews for a product | Public |

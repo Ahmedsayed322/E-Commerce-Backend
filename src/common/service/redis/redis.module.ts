@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { createClient } from 'redis';
+
 @Global()
 @Module({
   imports: [],
@@ -13,10 +14,9 @@ import { createClient } from 'redis';
         });
 
         await redis.connect();
-        console.log('redis connected');
 
         redis.on('error', (e) => {
-          console.log('failed to connect redis', e);
+          // Redis connection error handler
         });
         return redis;
       },
