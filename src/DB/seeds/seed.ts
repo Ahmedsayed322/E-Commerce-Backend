@@ -301,7 +301,7 @@ async function seed() {
       stock: 45,
       category: catMap['electronics'],
       brand: brandMap['apple'],
-      mainImage: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop&q=80',
+      mainImage: 'https://images.unsplash.com/photo-1611472173362-3f53dbd65d80?w=800&auto=format&fit=crop&q=80',
       images: [
         'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop&q=80',
         'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop&q=80',
